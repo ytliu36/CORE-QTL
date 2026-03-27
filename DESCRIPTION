@@ -1,0 +1,17 @@
+Package: CORE.QTL
+Title: Single-cell co-expression QTL mapping 
+Version: 0.0.0.9000
+Authors@R: 
+    person("Yutong", "Liu", , "yutong.liu@emory.edu", role = c("aut", "cre"),
+          comment = c(ORCID = "0009-0008-4133-0504")),
+    person("Jingfei","Zhang", ,"", role = c("aut"),
+          comment = c(ORCID = "0000-0001-9700-1103")),
+    person("Chang", "Su", , "chang.su@emory.edu", role = c("aut"),
+          comment = c(ORCID = "0000-0002-8704-1512"))
+Description: What the package does (one paragraph).
+License: GPL (>= 3)
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Imports: Rcpp, CSCORE, stats
+LinkingTo: Rcpp, RcppArmadillo
