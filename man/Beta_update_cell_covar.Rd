@@ -2,7 +2,7 @@
 % Please edit documentation in R/CORE_QTL.R
 \name{Beta_update_cell_covar}
 \alias{Beta_update_cell_covar}
-\title{Update GEE estimator Beta}
+\title{Update GEE estimator Beta (cell-level covariates version)}
 \usage{
 Beta_update_cell_covar(
   y_i,
@@ -21,7 +21,7 @@ Beta_update_cell_covar(
 \arguments{
 \item{y_i}{Numeric vector for outcome}
 
-\item{M_i}{Numeric matrix for design matrix (times by seq_depth)}
+\item{M_i}{Numeric matrix for design matrix (scaled by seq_depth)}
 
 \item{ind_cell}{List for matching individual (chr) and cells (chr)}
 
@@ -42,9 +42,11 @@ Beta_update_cell_covar(
 \item{tau}{Numeric value tau in working covariance}
 }
 \value{
-List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+List with \code{Beta} (updated coefficient vector) and \code{MVM} (GEE sandwich bread matrix)
 }
 \description{
-This function update GEE estimator Beta though iterations.
-This function allowing for cell level covarites, while takes longer time.
+This function updates the GEE estimator Beta through iterations.
+Supports cell-level covariates by constructing the full inverse-covariance
+matrix V_i per individual, which is slower than \code{Beta_update}.
 }
+\keyword{internal}

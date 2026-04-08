@@ -30,5 +30,6 @@ Numeric value for tau estimation
 }
 \description{
 This function calculates tau for a given residual vector and sequencing depth.
-The quantile adjustment in tau is included in the main fucntion CORE_QTL_wls_R() and CORE_QTL_wls_cpp()
+The quantile adjustment in tau is included in the main function CORE_QTL_wls_R() and CORE_QTL_wls_cpp()
 }
+\keyword{internal}

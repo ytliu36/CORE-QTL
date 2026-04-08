@@ -171,8 +171,8 @@ List Beta_update_cell_covar_cpp(
 // [[Rcpp::export]]
 arma::mat compute_V_beta_cpp(
     const arma::vec& e_i,
-    const std::vector< std::vector<int> >& ind_cell,
     const arma::mat& M_i,
+    const std::vector< std::vector<int> >& ind_cell,
     const arma::vec& seq_2,
     const arma::vec& seq_3,
     const arma::vec& seq_4,

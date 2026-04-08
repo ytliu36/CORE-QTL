@@ -42,8 +42,11 @@ Beta_update(
 \item{tau}{Numeric value tau in working covariance}
 }
 \value{
-List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+List with \code{Beta} (updated coefficient vector) and \code{MVM} (GEE sandwich bread matrix)
 }
 \description{
-This function update GEE estimator Beta though iterations.
+This function updates the GEE estimator Beta through iterations.
+Assumes individual-level covariates only; uses only the first cell's design
+matrix row per individual. For cell-level covariates use \code{Beta_update_cell_covar}.
 }
+\keyword{internal}

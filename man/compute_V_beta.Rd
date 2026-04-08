@@ -2,7 +2,7 @@
 % Please edit documentation in R/CORE_QTL.R
 \name{compute_V_beta}
 \alias{compute_V_beta}
-\title{Computae variance of GEE estimator Beta}
+\title{Compute variance of GEE estimator Beta}
 \usage{
 compute_V_beta(
   e_i,
@@ -22,7 +22,7 @@ compute_V_beta(
 \arguments{
 \item{e_i}{Numeric vector for residual}
 
-\item{M_i}{Numeric matrix for design matrix (times by seq_depth)}
+\item{M_i}{Numeric matrix for design matrix (scaled by seq_depth)}
 
 \item{ind_cell}{List for matching individual (chr) and cells (chr)}
 
@@ -42,11 +42,12 @@ compute_V_beta(
 
 \item{tau}{Numeric value tau in working covariance}
 
-\item{MVM}{Matrix for GEE sandwich element MVM}
+\item{MVM}{Matrix for GEE sandwich bread element (from \code{Beta_update} or \code{Beta_update_cell_covar})}
 }
 \value{
-Matrix with the estimated variance of Beta
+Variance-covariance matrix of Beta (sandwich estimator)
 }
 \description{
-This function compute the variance of GEE estimator Beta.
+Computes the sandwich variance estimator for the GEE coefficients Beta.
 }
+\keyword{internal}

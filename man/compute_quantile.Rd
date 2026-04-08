@@ -2,7 +2,7 @@
 % Please edit documentation in R/CORE_QTL.R
 \name{compute_quantile}
 \alias{compute_quantile}
-\title{Computae the 25th and 75th quatile of weight for WLS of eta and tau}
+\title{Compute the 25th and 75th quantile of weights for WLS of eta and tau}
 \usage{
 compute_quantile(ind_cell, var1, var2)
 }
@@ -14,8 +14,11 @@ compute_quantile(ind_cell, var1, var2)
 \item{var2}{Numeric vector for estimated variance of gene2}
 }
 \value{
-List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+List with \code{q1} (25th percentile) and \code{q3} (75th percentile) of the weight matrix entries
 }
 \description{
-This function compute the 25th and 75th quatile of weight for WLS of eta and tau.
+Computes the 25th and 75th quantiles of the outer-product weight matrix
+(var1 * var2) across all cell pairs within each individual. Used to clip
+extreme weights when \code{quantile_adj = TRUE}.
 }
+\keyword{internal}

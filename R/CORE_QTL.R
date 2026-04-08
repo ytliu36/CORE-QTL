@@ -1,7 +1,7 @@
 #' Compute eta in working covariance of GEE using weighted least squares
 #'
 #' This function calculates eta for a given residual vector, individual cell matching and sequencing depth.
-#' There is option to conduct quantile adjustment to stablize estimation.
+#' There is option to conduct quantile adjustment to stabilize estimation.
 #'
 #'@param e_i Numeric vector for residual
 #'@param ind_cell List for matching individual (chr) and cells (chr)
@@ -13,6 +13,7 @@
 #'@param q1 Numeric value, 25th quantile of varx for all individuals
 #'@param q3 Numeric value, 75th quantile of varx for all individuals
 #'@return Numeric value for eta estimation
+#'@keywords internal
 eta_sq_wls <- function(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj, q1 = NULL, q3 = NULL) {
   eta_num <- 0
   eta_den <- 0
@@ -35,7 +36,7 @@ eta_sq_wls <- function(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj, q1
 #' Compute tau in working covariance of GEE using weighted least squares
 #'
 #' This function calculates tau for a given residual vector and sequencing depth.
-#' The quantile adjustment in tau is included in the main fucntion CORE_QTL_wls_R() and CORE_QTL_wls_cpp()
+#' The quantile adjustment in tau is included in the main function CORE_QTL_wls_R() and CORE_QTL_wls_cpp()
 #'
 #'@param e_i Numeric vector for residual
 #'@param seq_2 Numeric vector for seq_depth^2
@@ -47,6 +48,7 @@ eta_sq_wls <- function(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj, q1
 #'@param mu2 Numeric vector for estimated mu1*mu2
 #'@param mu_sigma Numeric vector for estimated mu1*sigma2 + mu2 sigma1
 #'@return Numeric value for tau estimation
+#'@keywords internal
 tau_sq_wls <- function(e_i, seq_2, seq_3, seq_4, wseq_8, varx_d, sigma, mu2, mu_sigma) {
   e_sig_eta<-(e_i^2-seq_2*sigma-seq_2*mu2-seq_3*mu_sigma)/varx_d
   tau<-sum(e_sig_eta*seq_4)/wseq_8
@@ -55,7 +57,9 @@ tau_sq_wls <- function(e_i, seq_2, seq_3, seq_4, wseq_8, varx_d, sigma, mu2, mu_
 
 #' Update GEE estimator Beta
 #'
-#' This function update GEE estimator Beta though iterations.
+#' This function updates the GEE estimator Beta through iterations.
+#' Assumes individual-level covariates only; uses only the first cell's design
+#' matrix row per individual. For cell-level covariates use `Beta_update_cell_covar`.
 #'
 #'@param y_i Numeric vector for outcome
 #'@param m_i Numeric matrix for design matrix
@@ -68,7 +72,8 @@ tau_sq_wls <- function(e_i, seq_2, seq_3, seq_4, wseq_8, varx_d, sigma, mu2, mu_
 #'@param mu_sigma Numeric vector for estimated mu1*sigma2 + mu2 sigma1
 #'@param eta Numeric value eta in working covariance
 #'@param tau Numeric value tau in working covariance
-#'@return List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+#'@return List with `Beta` (updated coefficient vector) and `MVM` (GEE sandwich bread matrix)
+#'@keywords internal
 Beta_update <- function(y_i, m_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau) {
   MVM <- 0
   MVy <- 0
@@ -91,13 +96,14 @@ Beta_update <- function(y_i, m_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_
   return(list(Beta = solve(MVM) %*% MVy, MVM = MVM))
 }
 
-#' Update GEE estimator Beta
+#' Update GEE estimator Beta (cell-level covariates version)
 #'
-#' This function update GEE estimator Beta though iterations.
-#'This function allowing for cell level covarites, while takes longer time.
+#' This function updates the GEE estimator Beta through iterations.
+#' Supports cell-level covariates by constructing the full inverse-covariance
+#' matrix V_i per individual, which is slower than `Beta_update`.
 #'
 #'@param y_i Numeric vector for outcome
-#'@param M_i Numeric matrix for design matrix (times by seq_depth)
+#'@param M_i Numeric matrix for design matrix (scaled by seq_depth)
 #'@param ind_cell List for matching individual (chr) and cells (chr)
 #'@param seq_2 Numeric vector for seq_depth^2
 #'@param seq_3 Numeric vector for seq_depth^3
@@ -107,7 +113,8 @@ Beta_update <- function(y_i, m_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_
 #'@param mu_sigma Numeric vector for estimated mu1*sigma2 + mu2 sigma1
 #'@param eta Numeric value eta in working covariance
 #'@param tau Numeric value tau in working covariance
-#'@return List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+#'@return List with `Beta` (updated coefficient vector) and `MVM` (GEE sandwich bread matrix)
+#'@keywords internal
 Beta_update_cell_covar <- function(y_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau) {
   MVM <- 0
   MVy <- 0
@@ -129,11 +136,12 @@ Beta_update_cell_covar <- function(y_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigm
   return(list(Beta = solve(MVM) %*% MVy, MVM = MVM))
 }
 
-#' Computae variance of GEE estimator Beta
+#' Compute variance of GEE estimator Beta
 #'
-#' This function compute the variance of GEE estimator Beta.
+#' Computes the sandwich variance estimator for the GEE coefficients Beta.
+#'
 #'@param e_i Numeric vector for residual
-#'@param M_i Numeric matrix for design matrix (times by seq_depth)
+#'@param M_i Numeric matrix for design matrix (scaled by seq_depth)
 #'@param ind_cell List for matching individual (chr) and cells (chr)
 #'@param seq_2 Numeric vector for seq_depth^2
 #'@param seq_3 Numeric vector for seq_depth^3
@@ -143,8 +151,9 @@ Beta_update_cell_covar <- function(y_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigm
 #'@param mu_sigma Numeric vector for estimated mu1*sigma2 + mu2 sigma1
 #'@param eta Numeric value eta in working covariance
 #'@param tau Numeric value tau in working covariance
-#'@param MVM Matrix for GEE sandwich element MVM
-#'@return Matrix with the estimated variance of Beta
+#'@param MVM Matrix for GEE sandwich bread element (from `Beta_update` or `Beta_update_cell_covar`)
+#'@return Variance-covariance matrix of Beta (sandwich estimator)
+#'@keywords internal
 compute_V_beta <- function(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM) {
   MVe2 <- 0
   for (i in seq_along(ind_cell)) {
@@ -168,14 +177,17 @@ compute_V_beta <- function(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, 
   return(solve(MVM) %*% MVe2 %*% solve(MVM))
 }
 
-#' Computae the 25th and 75th quatile of weight for WLS of eta and tau
+#' Compute the 25th and 75th quantile of weights for WLS of eta and tau
 #'
-#' This function compute the 25th and 75th quatile of weight for WLS of eta and tau.
+#' Computes the 25th and 75th quantiles of the outer-product weight matrix
+#' (var1 * var2) across all cell pairs within each individual. Used to clip
+#' extreme weights when `quantile_adj = TRUE`.
 #'
 #'@param ind_cell List for matching individual (chr) and cells (chr)
 #'@param var1 Numeric vector for estimated variance of gene1
 #'@param var2 Numeric vector for estimated variance of gene2
-#'@return List including a vector for beta esimation and a matrix for GEE sandwich element MVM
+#'@return List with `q1` (25th percentile) and `q3` (75th percentile) of the weight matrix entries
+#'@keywords internal
 compute_quantile<-function(ind_cell, var1, var2){
   varx<-c()
   for (i in seq_along(ind_cell)){
@@ -189,28 +201,77 @@ compute_quantile<-function(ind_cell, var1, var2){
   return(list(q1 = q1, q3 = q3))
 }
 
-#' co-eQTL Mapping function based on R
+#' Co-eQTL Mapping Using Pure R
 #'
-#' This function conduct co-eQTL mapping based solely on R.
-#'@param X Numeric matrix: scRNA-seq raw counts for tested gene pairs (dim: n_cell*2)
-#'@param Geno Numeric vector: Genotypes (0/1/2) for all individuals (length: n_ind)
-#'@param Bar Data frame: matching individual (ind_ID) and cells (cell_ID) of the scRNA-seq data (dim: n_cell*2)
-#'@param seq_depth Numeric vector: sequencing depth from cells in scRNA-seq data(length: n_cell)
-#'@param Covar Numeric data frame: individual-level covariates to be adjusted (dim: n_ind*n_covariates)
-#'@param Cell_covar Numeric data frame: cell-level covariates to be adjusted (dim: n_cell*n_covariates)
-#'@param quantile_adj Bool value: whether to conduct quantile adjustment in working-covariance estimation
-#'@param converge_crt Numeric value: the criteria for convergence when the difference of updated Beta is small enough
-#'@param max_iter Numeric value: maximum iterations to run before convegrence
-#'@param scale Bool value: whether to scale the design matrix with genotype and covariates if there exists
-#'@returns Data frame with estimated Beta0, Beta1 and thier variance and covariance together with a z_statistic
+#' Tests whether a genetic variant affects the co-expression level between two
+#' genes using single-cell RNA sequencing data. Estimation is based on a
+#' Generalized Estimating Equations (GEE) framework with Iteratively Reweighted
+#' Least Squares (IRLS). This is the pure R implementation; see
+#' [CORE_QTL_wls_cpp()] for the faster Rcpp version.
+#'
+#'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
+#'  Row names must be cell IDs matching `Bar$cell_ID`.
+#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+#'  Row names must be individual IDs matching `Bar$ind_ID`.
+#'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
+#'  Must have columns `ind_ID` and `cell_ID`.
+#'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
+#'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
+#'  sex, ancestry PCs (n_ind x n_covariates). Optional.
+#'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
+#'  or quality metrics (n_cell x n_covariates). Optional. Slower than `Covar` as it
+#'  requires constructing the full per-individual covariance matrix.
+#'@param quantile_adj Logical: whether to clip extreme working-covariance weights to
+#'  the 25th–75th percentile range. Useful when variance weights are highly skewed
+#'  (e.g., heterogeneous cell populations). Default `FALSE`.
+#'@param converge_crt Numeric: convergence threshold on the relative change in Beta
+#'  between iterations. Default `1e-5`.
+#'@param max_iter Integer: maximum number of IRLS iterations before stopping. Default `15`.
+#'@param scale Logical: whether to standardize the genotype and covariate columns of
+#'  the design matrix. Default `TRUE`.
+#'@returns A one-row data frame with the following columns:
 #'\describe{
-#'   \item{Beta0}{co-expression estimates}
-#'   \item{Beta1}{co-expression changed by genotype}
-#'   \item{Var0}{Variance of Beta0}
-#'   \item{Var1}{variance of Beta1}
-#'   \item{Cov}{Covariance of Beta0 and Beta1}
-#'   \item{z_stat}{Test statistic for Beta1}
-#'   \item{conv}{Whether the algorithm convegre after `max_iter` iterations}
+#'   \item{Beta0}{Baseline co-expression estimate (intercept)}
+#'   \item{Beta1}{Change in co-expression per unit increase in genotype dosage}
+#'   \item{Var0}{Sandwich variance estimate for Beta0}
+#'   \item{Var1}{Sandwich variance estimate for Beta1}
+#'   \item{Cov}{Sandwich covariance between Beta0 and Beta1}
+#'   \item{z_stat}{Test statistic for Beta1 = 0; convert to p-value with
+#'     `2 * pnorm(-abs(z_stat))`}
+#'   \item{conv}{Logical; `TRUE` if IRLS converged within `max_iter` iterations}
+#' }
+#'@details
+#' Mean and variance estimates for each gene are obtained from [CSCORE::CSCORE_IRLS_cpp()].
+#' The GEE working covariance accounts for both within-cell variance (via `tau`) and
+#' between-cell correlation within an individual (via `eta`). Both parameters are
+#' estimated by weighted least squares at each iteration.
+#'
+#' Use `quantile_adj = TRUE` if you observe unstable convergence or extreme
+#' variance weight values, which can occur with very heterogeneous cell populations.
+#'
+#' For large datasets, prefer [CORE_QTL_wls_cpp()] which implements the inner
+#' IRLS loop in C++ (RcppArmadillo) for substantially faster runtimes.
+#'@examples
+#' \dontrun{
+#' set.seed(42)
+#' n_ind <- 30; n_cell_per_ind <- 50; n_cell <- n_ind * n_cell_per_ind
+#'
+#' Bar <- data.frame(
+#'   ind_ID  = rep(paste0("ind", 1:n_ind), each = n_cell_per_ind),
+#'   cell_ID = paste0("cell", 1:n_cell)
+#' )
+#' seq_depth <- matrix(rpois(n_cell, lambda = 2000), ncol = 1,
+#'                     dimnames = list(Bar$cell_ID, "depth"))
+#' X <- matrix(rpois(n_cell * 2, lambda = 3), nrow = n_cell, ncol = 2,
+#'             dimnames = list(Bar$cell_ID, c("GeneA", "GeneB")))
+#' Geno <- matrix(sample(0:2, n_ind, replace = TRUE), ncol = 1,
+#'                dimnames = list(paste0("ind", 1:n_ind), "SNP1"))
+#'
+#' result <- CORE_QTL_wls_R(X, Geno, Bar, seq_depth)
+#' # Convert z_stat to two-sided p-value
+#' result$pval <- 2 * pnorm(-abs(result$z_stat))
+#' print(result)
 #' }
 #'@export
 CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
@@ -330,7 +391,7 @@ CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = N
 
   sigma <- m_i %*% Beta
   e_i <- y_i - M_i %*% Beta
-  V_beta <- compute_V_beta(e_i, ind_cell, M_i, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, beta_out$MVM)
+  V_beta <- compute_V_beta(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, beta_out$MVM)
 
   data.frame(
     Beta0 = Beta[1],
@@ -343,28 +404,78 @@ CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = N
   )
 }
 
-#' co-eQTL Mapping function based on Rcpp
+#' Co-eQTL Mapping Using Rcpp (Recommended)
 #'
-#' This function conduct co-eQTL mapping based on R and Rcpp.
-#'@param X Numeric matrix: scRNA-seq raw counts for tested gene pairs (dim: n_cell*2)
-#'@param Geno Numeric vector: Genotypes (0/1/2) for all individuals (length: n_ind)
-#'@param Bar Data frame: matching individual (ind_ID) and cells (cell_ID) of the scRNA-seq data (dim: n_cell*2)
-#'@param seq_depth Numeric vector: sequencing depth from cells in scRNA-seq data(length: n_cell)
-#'@param Covar Numeric data frame: individual-level covariates to be adjusted (dim: n_ind*n_covariates)
-#'@param Cell_covar Numeric data frame: cell-level covariates to be adjusted (dim: n_cell*n_covariates)
-#'@param quantile_adj Bool value: whether to conduct quantile adjustment in working-covariance estimation
-#'@param converge_crt Numeric value: the criteria for convergence when the difference of updated Beta is small enough
-#'@param max_iter Numeric value: maximum iterations to run before convegrence
-#'@param scale Bool value: whether to scale the design matrix with genotype and covariates if there exists
-#'@returns Data frame with estimated Beta0, Beta1 and thier variance and covariance together with a z_statistic
+#' Tests whether a genetic variant affects the co-expression level between two
+#' genes using single-cell RNA sequencing data. Estimation is based on a
+#' Generalized Estimating Equations (GEE) framework with Iteratively Reweighted
+#' Least Squares (IRLS). The inner IRLS loop is implemented in C++
+#' (RcppArmadillo) for substantially faster runtimes than [CORE_QTL_wls_R()].
+#'
+#'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
+#'  Row names must be cell IDs matching `Bar$cell_ID`.
+#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+#'  Row names must be individual IDs matching `Bar$ind_ID`.
+#'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
+#'  Must have columns `ind_ID` and `cell_ID`.
+#'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
+#'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
+#'  sex, ancestry PCs (n_ind x n_covariates). Optional.
+#'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
+#'  or quality metrics (n_cell x n_covariates). Optional. Slower than `Covar` as it
+#'  requires constructing the full per-individual covariance matrix.
+#'@param quantile_adj Logical: whether to clip extreme working-covariance weights to
+#'  the 25th–75th percentile range. Useful when variance weights are highly skewed
+#'  (e.g., heterogeneous cell populations). Default `FALSE`.
+#'@param converge_crt Numeric: convergence threshold on the relative change in Beta
+#'  between iterations. Default `1e-5`.
+#'@param max_iter Integer: maximum number of IRLS iterations before stopping. Default `15`.
+#'@param scale Logical: whether to standardize the genotype and covariate columns of
+#'  the design matrix. Default `TRUE`.
+#'@returns A one-row data frame with the following columns:
 #'\describe{
-#'   \item{Beta0}{co-expression estimates}
-#'   \item{Beta1}{co-expression changed by genotype}
-#'   \item{Var0}{Variance of Beta0}
-#'   \item{Var1}{variance of Beta1}
-#'   \item{Cov}{Covariance of Beta0 and Beta1}
-#'   \item{z_stat}{Test statistic for Beta1}
-#'   \item{conv}{Whether the algorithm convegre after `max_iter` iterations}
+#'   \item{Beta0}{Baseline co-expression estimate (intercept)}
+#'   \item{Beta1}{Change in co-expression per unit increase in genotype dosage}
+#'   \item{Var0}{Sandwich variance estimate for Beta0}
+#'   \item{Var1}{Sandwich variance estimate for Beta1}
+#'   \item{Cov}{Sandwich covariance between Beta0 and Beta1}
+#'   \item{z_stat}{Test statistic for Beta1 = 0; convert to p-value with
+#'     `2 * pnorm(-abs(z_stat))`}
+#'   \item{conv}{Logical; `TRUE` if IRLS converged within `max_iter` iterations}
+#' }
+#'@details
+#' Mean and variance estimates for each gene are obtained from [CSCORE::CSCORE_IRLS_cpp()].
+#' The GEE working covariance accounts for both within-cell variance (via `tau`) and
+#' between-cell correlation within an individual (via `eta`). Both parameters are
+#' estimated by weighted least squares at each iteration.
+#'
+#' Use `quantile_adj = TRUE` if you observe unstable convergence or extreme
+#' variance weight values, which can occur with very heterogeneous cell populations.
+#'
+#' For debugging or environments where Rcpp compilation is unavailable, use
+#' [CORE_QTL_wls_R()] instead. Both functions accept identical arguments and
+#' return identical output.
+#'@examples
+#' \dontrun{
+#' set.seed(42)
+#' n_ind <- 30; n_cell_per_ind <- 50; n_cell <- n_ind * n_cell_per_ind
+#'
+#' Bar <- data.frame(
+#'   ind_ID  = rep(paste0("ind", 1:n_ind), each = n_cell_per_ind),
+#'   cell_ID = paste0("cell", 1:n_cell)
+#' )
+#' seq_depth <- matrix(rpois(n_cell, lambda = 2000), ncol = 1,
+#'                     dimnames = list(Bar$cell_ID, "depth"))
+#' X <- matrix(rpois(n_cell * 2, lambda = 3), nrow = n_cell, ncol = 2,
+#'             dimnames = list(Bar$cell_ID, c("GeneA", "GeneB")))
+#' Geno <- matrix(sample(0:2, n_ind, replace = TRUE), ncol = 1,
+#'                dimnames = list(paste0("ind", 1:n_ind), "SNP1"))
+#'
+#' result <- CORE_QTL_wls_cpp(X, Geno, Bar, seq_depth)
+#' # Convert z_stat to two-sided p-value
+#' result$pval <- 2 * pnorm(-abs(result$z_stat))
+#' print(result)
 #' }
 #'@export
 CORE_QTL_wls_cpp <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
@@ -486,7 +597,7 @@ CORE_QTL_wls_cpp <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar =
 
   sigma <- m_i %*% Beta
   e_i <- y_i - M_i %*% Beta
-  V_beta <- compute_V_beta_cpp(e_i, ind_cell, M_i, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau,  beta_out$MVM)
+  V_beta <- compute_V_beta_cpp(e_i, M_i,ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau,  beta_out$MVM)
 
   data.frame(
     Beta0 = Beta[1],

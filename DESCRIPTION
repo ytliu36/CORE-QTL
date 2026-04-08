@@ -1,15 +1,24 @@
 Package: CORE.QTL
-Title: Single-cell co-expression QTL mapping 
+Title: Co-Expression QTL Mapping from Single-Cell RNA Sequencing Data
 Version: 0.0.0.9000
-Authors@R: 
-    person("Yutong", "Liu", , "yutong.liu@emory.edu", role = c("aut", "cre"),
-          comment = c(ORCID = "0009-0008-4133-0504")),
-    person("Jingfei","Zhang", ,"", role = c("aut"),
-          comment = c(ORCID = "0000-0001-9700-1103")),
-    person("Chang", "Su", , "chang.su@emory.edu", role = c("aut"),
-          comment = c(ORCID = "0000-0002-8704-1512"))
-Description: What the package does (one paragraph).
+Authors@R: c(
+    person("Yutong", "Liu", email = "yutong.liu@emory.edu", role = c("aut", "cre"),
+           comment = c(ORCID = "0009-0008-4133-0504")),
+    person("Jingfei", "Zhang", role = "aut",
+           comment = c(ORCID = "0000-0001-9700-1103")),
+    person("Chang", "Su", email = "chang.su@emory.edu", role = "aut",
+           comment = c(ORCID = "0000-0002-8704-1512")))
+Description: Implements CORE-QTL, a statistical method for mapping co-expression
+    quantitative trait loci (co-eQTLs) from single-cell RNA sequencing (scRNA-seq)
+    data. For a given gene pair and genetic variant, the method tests whether genotype
+    affects the co-expression level between the two genes, while accounting for
+    sequencing depth, cell-to-cell variability, and within-individual correlation
+    across cells. Estimation is based on a Generalized Estimating Equations (GEE)
+    framework with Iteratively Reweighted Least Squares (IRLS), leveraging mean and
+    variance estimates from the CS-CORE model.
 License: GPL (>= 3)
+URL: https://github.com/ytliu36/CORE-QTL
+BugReports: https://github.com/ytliu36/CORE-QTL/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

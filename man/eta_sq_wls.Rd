@@ -40,5 +40,6 @@ Numeric value for eta estimation
 }
 \description{
 This function calculates eta for a given residual vector, individual cell matching and sequencing depth.
-There is option to conduct quantile adjustment to stablize estimation.
+There is option to conduct quantile adjustment to stabilize estimation.
 }
+\keyword{internal}

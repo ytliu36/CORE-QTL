@@ -92,14 +92,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // compute_V_beta_cpp
-arma::mat compute_V_beta_cpp(const arma::vec& e_i, const std::vector< std::vector<int> >& ind_cell, const arma::mat& M_i, const arma::vec& seq_2, const arma::vec& seq_3, const arma::vec& seq_4, const arma::vec& sigma, const arma::vec& mu2, const arma::vec& mu_sigma, double eta, double tau, const arma::mat& MVM);
-RcppExport SEXP _CORE_QTL_compute_V_beta_cpp(SEXP e_iSEXP, SEXP ind_cellSEXP, SEXP M_iSEXP, SEXP seq_2SEXP, SEXP seq_3SEXP, SEXP seq_4SEXP, SEXP sigmaSEXP, SEXP mu2SEXP, SEXP mu_sigmaSEXP, SEXP etaSEXP, SEXP tauSEXP, SEXP MVMSEXP) {
+arma::mat compute_V_beta_cpp(const arma::vec& e_i, const arma::mat& M_i, const std::vector< std::vector<int> >& ind_cell, const arma::vec& seq_2, const arma::vec& seq_3, const arma::vec& seq_4, const arma::vec& sigma, const arma::vec& mu2, const arma::vec& mu_sigma, double eta, double tau, const arma::mat& MVM);
+RcppExport SEXP _CORE_QTL_compute_V_beta_cpp(SEXP e_iSEXP, SEXP M_iSEXP, SEXP ind_cellSEXP, SEXP seq_2SEXP, SEXP seq_3SEXP, SEXP seq_4SEXP, SEXP sigmaSEXP, SEXP mu2SEXP, SEXP mu_sigmaSEXP, SEXP etaSEXP, SEXP tauSEXP, SEXP MVMSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::vec& >::type e_i(e_iSEXP);
-    Rcpp::traits::input_parameter< const std::vector< std::vector<int> >& >::type ind_cell(ind_cellSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type M_i(M_iSEXP);
+    Rcpp::traits::input_parameter< const std::vector< std::vector<int> >& >::type ind_cell(ind_cellSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type seq_2(seq_2SEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type seq_3(seq_3SEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type seq_4(seq_4SEXP);
@@ -109,7 +109,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type eta(etaSEXP);
     Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type MVM(MVMSEXP);
-    rcpp_result_gen = Rcpp::wrap(compute_V_beta_cpp(e_i, ind_cell, M_i, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM));
+    rcpp_result_gen = Rcpp::wrap(compute_V_beta_cpp(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM));
     return rcpp_result_gen;
 END_RCPP
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/CORE_QTL.R
 \name{CORE_QTL_wls_cpp}
 \alias{CORE_QTL_wls_cpp}
-\title{co-eQTL Mapping function based on Rcpp}
+\title{Co-eQTL Mapping Using Rcpp (Recommended)}
 \usage{
 CORE_QTL_wls_cpp(
   X,
@@ -18,38 +18,89 @@ CORE_QTL_wls_cpp(
 )
 }
 \arguments{
-\item{X}{Numeric matrix: scRNA-seq raw counts for tested gene pairs (dim: n_cell*2)}
+\item{X}{Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
+Row names must be cell IDs matching \code{Bar$cell_ID}.}
 
-\item{Geno}{Numeric vector: Genotypes (0/1/2) for all individuals (length: n_ind)}
+\item{Geno}{Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+Row names must be individual IDs matching \code{Bar$ind_ID}.}
 
-\item{Bar}{Data frame: matching individual (ind_ID) and cells (cell_ID) of the scRNA-seq data (dim: n_cell*2)}
+\item{Bar}{Data frame: barcode table linking cells to individuals (n_cell x 2).
+Must have columns \code{ind_ID} and \code{cell_ID}.}
 
-\item{seq_depth}{Numeric vector: sequencing depth from cells in scRNA-seq data(length: n_cell)}
+\item{seq_depth}{Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
+Should reflect the full transcriptome depth, not just the counts in \code{X}.}
 
-\item{Covar}{Numeric data frame: individual-level covariates to be adjusted (dim: n_ind*n_covariates)}
+\item{Covar}{Numeric data frame: individual-level covariates to adjust for, e.g. age,
+sex, ancestry PCs (n_ind x n_covariates). Optional.}
 
-\item{Cell_covar}{Numeric data frame: cell-level covariates to be adjusted (dim: n_cell*n_covariates)}
+\item{Cell_covar}{Numeric data frame: cell-level covariates to adjust for, e.g. batch
+or quality metrics (n_cell x n_covariates). Optional. Slower than \code{Covar} as it
+requires constructing the full per-individual covariance matrix.}
 
-\item{quantile_adj}{Bool value: whether to conduct quantile adjustment in working-covariance estimation}
+\item{quantile_adj}{Logical: whether to clip extreme working-covariance weights to
+the 25th–75th percentile range. Useful when variance weights are highly skewed
+(e.g., heterogeneous cell populations). Default \code{FALSE}.}
 
-\item{converge_crt}{Numeric value: the criteria for convergence when the difference of updated Beta is small enough}
+\item{converge_crt}{Numeric: convergence threshold on the relative change in Beta
+between iterations. Default \code{1e-5}.}
 
-\item{max_iter}{Numeric value: maximum iterations to run before convegrence}
+\item{max_iter}{Integer: maximum number of IRLS iterations before stopping. Default \code{15}.}
 
-\item{scale}{Bool value: whether to scale the design matrix with genotype and covariates if there exists}
+\item{scale}{Logical: whether to standardize the genotype and covariate columns of
+the design matrix. Default \code{TRUE}.}
 }
 \value{
-Data frame with estimated Beta0, Beta1 and thier variance and covariance together with a z_statistic
+A one-row data frame with the following columns:
 \describe{
-\item{Beta0}{co-expression estimates}
-\item{Beta1}{co-expression changed by genotype}
-\item{Var0}{Variance of Beta0}
-\item{Var1}{variance of Beta1}
-\item{Cov}{Covariance of Beta0 and Beta1}
-\item{z_stat}{Test statistic for Beta1}
-\item{conv}{Whether the algorithm convegre after \code{max_iter} iterations}
+\item{Beta0}{Baseline co-expression estimate (intercept)}
+\item{Beta1}{Change in co-expression per unit increase in genotype dosage}
+\item{Var0}{Sandwich variance estimate for Beta0}
+\item{Var1}{Sandwich variance estimate for Beta1}
+\item{Cov}{Sandwich covariance between Beta0 and Beta1}
+\item{z_stat}{Test statistic for Beta1 = 0; convert to p-value with
+\code{2 * pnorm(-abs(z_stat))}}
+\item{conv}{Logical; \code{TRUE} if IRLS converged within \code{max_iter} iterations}
 }
 }
 \description{
-This function conduct co-eQTL mapping based on R and Rcpp.
+Tests whether a genetic variant affects the co-expression level between two
+genes using single-cell RNA sequencing data. Estimation is based on a
+Generalized Estimating Equations (GEE) framework with Iteratively Reweighted
+Least Squares (IRLS). The inner IRLS loop is implemented in C++
+(RcppArmadillo) for substantially faster runtimes than \code{\link[=CORE_QTL_wls_R]{CORE_QTL_wls_R()}}.
+}
+\details{
+Mean and variance estimates for each gene are obtained from \code{\link[CSCORE:CSCORE_IRLS_cpp]{CSCORE::CSCORE_IRLS_cpp()}}.
+The GEE working covariance accounts for both within-cell variance (via \code{tau}) and
+between-cell correlation within an individual (via \code{eta}). Both parameters are
+estimated by weighted least squares at each iteration.
+
+Use \code{quantile_adj = TRUE} if you observe unstable convergence or extreme
+variance weight values, which can occur with very heterogeneous cell populations.
+
+For debugging or environments where Rcpp compilation is unavailable, use
+\code{\link[=CORE_QTL_wls_R]{CORE_QTL_wls_R()}} instead. Both functions accept identical arguments and
+return identical output.
+}
+\examples{
+\dontrun{
+set.seed(42)
+n_ind <- 30; n_cell_per_ind <- 50; n_cell <- n_ind * n_cell_per_ind
+
+Bar <- data.frame(
+  ind_ID  = rep(paste0("ind", 1:n_ind), each = n_cell_per_ind),
+  cell_ID = paste0("cell", 1:n_cell)
+)
+seq_depth <- matrix(rpois(n_cell, lambda = 2000), ncol = 1,
+                    dimnames = list(Bar$cell_ID, "depth"))
+X <- matrix(rpois(n_cell * 2, lambda = 3), nrow = n_cell, ncol = 2,
+            dimnames = list(Bar$cell_ID, c("GeneA", "GeneB")))
+Geno <- matrix(sample(0:2, n_ind, replace = TRUE), ncol = 1,
+               dimnames = list(paste0("ind", 1:n_ind), "SNP1"))
+
+result <- CORE_QTL_wls_cpp(X, Geno, Bar, seq_depth)
+# Convert z_stat to two-sided p-value
+result$pval <- 2 * pnorm(-abs(result$z_stat))
+print(result)
+}
 }

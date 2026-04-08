@@ -17,8 +17,8 @@ Beta_update_cell_covar_cpp <- function(y_i, M_i, ind_cell, seq_2, seq_3, seq_4, 
     .Call(`_CORE_QTL_Beta_update_cell_covar_cpp`, y_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau)
 }
 
-compute_V_beta_cpp <- function(e_i, ind_cell, M_i, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM) {
-    .Call(`_CORE_QTL_compute_V_beta_cpp`, e_i, ind_cell, M_i, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM)
+compute_V_beta_cpp <- function(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM) {
+    .Call(`_CORE_QTL_compute_V_beta_cpp`, e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, MVM)
 }
 
 compute_quantile_cpp <- function(ind_cell, var1, var2) {
