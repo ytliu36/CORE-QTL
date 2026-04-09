@@ -1,5 +1,9 @@
 # CORE-QTL
 
+<!-- badges: start -->
+  [![R-CMD-check](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml)
+  <!-- badges: end -->
+  
 **CORE-QTL** (Co-expression QTL) is an R package for mapping co-expression quantitative trait loci (co-eQTLs) from single-cell RNA sequencing (scRNA-seq) data. Given a pair of genes and a genetic variant (SNP), it tests whether the genotype affects the co-expression level between the two genes across cells, while accounting for the measurement error, technical noise and within-subject dependence of scRNA-seq.
 
 The method is based on a Generalized Estimating Equations (GEE) framework estimated via Iteratively Reweighted Least Squares (IRLS), building on mean and variance estimates from [CS-CORE](https://github.com/ChangSuBiostats/CS-CORE).
@@ -133,6 +137,3 @@ If you use CORE.QTL in your research, please cite:
 
 > Liu Y, Zhang J, Su C. *CORE-QTL: A Statistical Framework for Single-cell Co-expression QTL Mapping.* (preprint/paper reference to be added)
 
-<!-- badges: start -->
-  [![R-CMD-check](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml)
-  <!-- badges: end -->
