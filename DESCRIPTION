@@ -24,3 +24,4 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Imports: Rcpp, CSCORE, stats
 LinkingTo: Rcpp, RcppArmadillo
+Remotes: ChangSuBiostats/CS-CORE
