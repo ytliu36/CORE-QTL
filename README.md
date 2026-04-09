@@ -1,8 +1,8 @@
 # CORE-QTL
 
 <!-- badges: start -->
-  [![R-CMD-check](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml)
-  <!-- badges: end -->
+[![R-CMD-check](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml)
+<!-- badges: end -->
   
 **CORE-QTL** (Co-expression QTL) is an R package for mapping co-expression quantitative trait loci (co-eQTLs) from single-cell RNA sequencing (scRNA-seq) data. Given a pair of genes and a genetic variant (SNP), it tests whether the genotype affects the co-expression level between the two genes across cells, while accounting for the measurement error, technical noise and within-subject dependence of scRNA-seq.
 
