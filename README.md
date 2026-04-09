@@ -132,3 +132,7 @@ Both functions accept identical arguments and return identical output.
 If you use CORE.QTL in your research, please cite:
 
 > Liu Y, Zhang J, Su C. *CORE-QTL: A Statistical Framework for Single-cell Co-expression QTL Mapping.* (preprint/paper reference to be added)
+
+<!-- badges: start -->
+  [![R-CMD-check](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ytliu36/CORE-QTL/actions/workflows/R-CMD-check.yaml)
+  <!-- badges: end -->
