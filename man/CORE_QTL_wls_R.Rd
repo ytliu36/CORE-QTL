@@ -6,9 +6,9 @@
 \usage{
 CORE_QTL_wls_R(
   X,
-  Geno,
   Bar,
   seq_depth,
+  Geno = NULL,
   Covar = NULL,
   Cell_covar = NULL,
   quantile_adj = FALSE,
@@ -21,14 +21,14 @@ CORE_QTL_wls_R(
 \item{X}{Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
 Row names must be cell IDs matching \code{Bar$cell_ID}.}
 
-\item{Geno}{Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
-Row names must be individual IDs matching \code{Bar$ind_ID}.}
-
 \item{Bar}{Data frame: barcode table linking cells to individuals (n_cell x 2).
 Must have columns \code{ind_ID} and \code{cell_ID}.}
 
 \item{seq_depth}{Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
 Should reflect the full transcriptome depth, not just the counts in \code{X}.}
+
+\item{Geno}{Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+Row names must be individual IDs matching \code{Bar$ind_ID}. Optional for co-expression testing.}
 
 \item{Covar}{Numeric data frame: individual-level covariates to adjust for, e.g. age,
 sex, ancestry PCs (n_ind x n_covariates). Optional.}

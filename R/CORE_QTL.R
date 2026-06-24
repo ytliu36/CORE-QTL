@@ -211,12 +211,12 @@ compute_quantile<-function(ind_cell, var1, var2){
 #'
 #'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
 #'  Row names must be cell IDs matching `Bar$cell_ID`.
-#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
-#'  Row names must be individual IDs matching `Bar$ind_ID`.
 #'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
 #'  Must have columns `ind_ID` and `cell_ID`.
 #'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
 #'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+#'  Row names must be individual IDs matching `Bar$ind_ID`. Optional for co-expression testing.
 #'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
 #'  sex, ancestry PCs (n_ind x n_covariates). Optional.
 #'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
@@ -435,12 +435,12 @@ CORE_QTL_wls_R <- function(X, Bar, seq_depth, Geno = NULL, Covar = NULL, Cell_co
 #'
 #'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
 #'  Row names must be cell IDs matching `Bar$cell_ID`.
-#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
-#'  Row names must be individual IDs matching `Bar$ind_ID`.
 #'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
 #'  Must have columns `ind_ID` and `cell_ID`.
 #'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
 #'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Geno Numeric matrix: genotype dosage (0/1/2) for all individuals (n_ind x 1).
+#'  Row names must be individual IDs matching `Bar$ind_ID`. Optional for co-expression testing.
 #'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
 #'  sex, ancestry PCs (n_ind x n_covariates). Optional.
 #'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
