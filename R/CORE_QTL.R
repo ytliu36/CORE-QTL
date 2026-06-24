@@ -268,7 +268,7 @@ compute_quantile<-function(ind_cell, var1, var2){
 #' Geno <- matrix(sample(0:2, n_ind, replace = TRUE), ncol = 1,
 #'                dimnames = list(paste0("ind", 1:n_ind), "SNP1"))
 #'
-#' result <- CORE_QTL_wls_R(X, Geno, Bar, seq_depth)
+#' result <- CORE_QTL_wls_R(X, Bar, seq_depth, Geno)
 #' # Convert z_stat to two-sided p-value
 #' result$pval <- 2 * pnorm(-abs(result$z_stat))
 #' print(result)
@@ -493,7 +493,7 @@ CORE_QTL_wls_R <- function(X, Bar, seq_depth, Geno = NULL, Covar = NULL, Cell_co
 #' Geno <- matrix(sample(0:2, n_ind, replace = TRUE), ncol = 1,
 #'                dimnames = list(paste0("ind", 1:n_ind), "SNP1"))
 #'
-#' result <- CORE_QTL_wls_cpp(X, Geno, Bar, seq_depth)
+#' result <- CORE_QTL_wls_cpp(X, Bar, seq_depth, Geno)
 #' # Convert z_stat to two-sided p-value
 #' result$pval <- 2 * pnorm(-abs(result$z_stat))
 #' print(result)
