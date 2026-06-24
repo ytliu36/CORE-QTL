@@ -274,15 +274,21 @@ compute_quantile<-function(ind_cell, var1, var2){
 #' print(result)
 #' }
 #'@export
-CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
+CORE_QTL_wls_R <- function(X, Bar, seq_depth, Geno = NULL, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
 
   n_cell = nrow(Bar) # total number of cells
   n_gene = ncol(X)
   n_ind = length(unique(Bar[,1]))
   # match Geno with Bar$ind_ID
-  ind_match <- match(unique(Bar$ind_ID), rownames(Geno))
-  Geno <- Geno[ind_match, ]
-  if (!is.null(Covar)){Covar<-as.data.frame(Covar[ind_match, ])}
+  if (!is.null(Geno)){
+    ind_match <- match(unique(Bar$ind_ID), rownames(Geno))
+    Geno <- Geno[ind_match, ]
+    if (!is.null(Covar)){Covar<-as.matrix(Covar[ind_match, ])}
+  }else{
+    if (!is.null(Covar)){
+      ind_match <- match(unique(Bar$ind_ID), rownames(Covar))
+      Covar<-as.data.frame(Covar[ind_match, ])}
+  }
   # group X from the same individual together and reorder seq_depth
   cell_match <- match(Bar$cell_ID, rownames(X))
   X <- X[cell_match, ]
@@ -306,22 +312,27 @@ CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = N
     X <- X[rownames(X) %in% Bar$cell_ID, , drop = FALSE]
     Bar <- Bar[Bar$cell_ID %in% rownames(X), , drop = FALSE]
   } # match the cells in barcode and X if they are not matched
-  if(length(unique(Bar$ind_ID))!=length(Geno)){
-    stop('# of subject of genotype need to match # of subject in scRNA-seq.')
+  if(!is.null(Geno)){
+    if(length(unique(Bar$ind_ID))!=length(Geno)){
+      stop('# of subject of genotype need to match # of subject in scRNA-seq.')
+    }
   }
 
   #total cov estimator
   n_ind_cell <- sapply(ind_cell, length)
 
   # prepare M_i/m_i
-  m_i <- as.matrix(cbind(rep(1, n_cell),rep(Geno, times= n_ind_cell)))
+  if(!is.null(Geno)){
+    m_i <- as.matrix(cbind(rep(1, n_cell),rep(Geno, times= n_ind_cell)))
+  }else{m_i <- as.matrix(rep(1, n_cell)) }
+
   if (!is.null(Covar)) {
     m_i <- as.matrix(cbind(m_i, Covar[rep(1:nrow(Covar), times = n_ind_cell), ]))
   }
   if (!is.null(Cell_covar)) {
     m_i <- as.matrix(cbind(m_i, Cell_covar))
   }
-  if(scale== TRUE){
+  if(scale== TRUE && ncol(m_i) > 1){
     m_i[,-1]<-scale(m_i[, -1], center = TRUE, scale = TRUE)
   }
   M_i <- as.matrix(seq_2*m_i)
@@ -393,15 +404,25 @@ CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = N
   e_i <- y_i - M_i %*% Beta
   V_beta <- compute_V_beta(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, beta_out$MVM)
 
-  data.frame(
-    Beta0 = Beta[1],
-    Beta1 = Beta[2],
-    Var0 = V_beta[1, 1],
-    Var1 = V_beta[2, 2],
-    Cov = V_beta[1, 2],
-    z_stat = Beta[2] / sqrt(V_beta[2, 2]),
-    conv = j <= max_iter
-  )
+  if(!is.null(Geno)){
+    res<-data.frame(
+      Beta0 = Beta[1],
+      Beta1 = Beta[2],
+      Var0 = V_beta[1, 1],
+      Var1 = V_beta[2, 2],
+      Cov = V_beta[1, 2],
+      z_stat = Beta[2] / sqrt(V_beta[2, 2]),
+      conv = j <= max_iter
+    )
+  }else{
+    res<-data.frame(
+      Beta0 = Beta[1],
+      Var0 = V_beta[1, 1],
+      z_stat = Beta[1] / sqrt(V_beta[1, 1]),
+      conv = j <= max_iter
+    )
+  }
+  return(res)
 }
 
 #' Co-eQTL Mapping Using Rcpp (Recommended)
@@ -478,7 +499,412 @@ CORE_QTL_wls_R <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = N
 #' print(result)
 #' }
 #'@export
-CORE_QTL_wls_cpp <- function(X, Geno, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
+CORE_QTL_wls_cpp <- function(X, Bar, seq_depth, Geno = NULL, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
+
+  n_cell = nrow(Bar) # total number of cells
+  n_gene = ncol(X)
+  n_ind = length(unique(Bar[,1]))
+  # match Geno with Bar$ind_ID
+  if (!is.null(Geno)){
+    ind_match <- match(unique(Bar$ind_ID), rownames(Geno))
+    Geno <- Geno[ind_match, ]
+    if (!is.null(Covar)){Covar<-as.matrix(Covar[ind_match, ])}
+  }else{
+    if (!is.null(Covar)){
+      ind_match <- match(unique(Bar$ind_ID), rownames(Covar))
+      Covar<-as.data.frame(Covar[ind_match, ])}
+  }
+  # group X from the same individual together and reorder seq_depth
+  cell_match <- match(Bar$cell_ID, rownames(X))
+  X <- X[cell_match, ]
+  if (!is.null(Cell_covar)){Cell_covar<-as.data.frame(Cell_covar[cell_match, ])}
+  seq_depth<-as.vector(seq_depth[,1])
+  seq_depth <- seq_depth[cell_match]
+
+  # get a matching list of indexes and order it by indexes
+  ind_cell<- split(seq_along(cell_match), Bar$ind_ID)
+  ind_cell <- ind_cell[order(sapply(ind_cell, min))]
+  # match genotypes
+  seq_2<-seq_depth^2
+  seq_3<-seq_depth^3
+  seq_4<-seq_depth^4
+
+  # dimension check
+  if(nrow(X) != length(seq_depth)){
+    stop('The length of the sequencing depth must match the number of cells.')
+  }
+  if(!identical(rownames(X), Bar$cell_ID)){
+    X <- X[rownames(X) %in% Bar$cell_ID, , drop = FALSE]
+    Bar <- Bar[Bar$cell_ID %in% rownames(X), , drop = FALSE]
+  } # match the cells in barcode and X if they are not matched
+  if(!is.null(Geno)){
+    if(length(unique(Bar$ind_ID))!=length(Geno)){
+      stop('# of subject of genotype need to match # of subject in scRNA-seq.')
+    }
+  }
+
+  #total cov estimator
+  n_ind_cell <- sapply(ind_cell, length)
+
+  # prepare M_i/m_i
+  if(!is.null(Geno)){
+    m_i <- as.matrix(cbind(rep(1, n_cell),rep(Geno, times= n_ind_cell)))
+  }else{m_i <- as.matrix(rep(1, n_cell)) }
+  if (!is.null(Covar)) {
+    m_i <- as.matrix(cbind(m_i, Covar[rep(1:nrow(Covar), times = n_ind_cell), ]))
+  }
+  if (!is.null(Cell_covar)) {
+    m_i <- as.matrix(cbind(m_i, Cell_covar))
+  }
+  if(scale == TRUE && ncol(m_i) > 1){
+    m_i[,-1]<-scale(m_i[, -1], center = TRUE, scale = TRUE)
+  }
+  M_i <- as.matrix(seq_2*m_i)
+
+  mu_sig<-CSCORE::CSCORE_IRLS_cpp(as.matrix(X), seq_depth, m_i[,-1], return_all = TRUE)
+  mu_exp<-m_i%*%mu_sig$mu_beta
+  sig_ij<-m_i%*%mu_sig$sigma2_beta
+
+  # prepare other parameters
+  X_centered<-X-mu_exp*seq_depth
+  y_i<-X_centered[,1]*X_centered[,2]
+  mu2<-mu_exp[,1]*mu_exp[,2]
+  mu_sigma<-mu_exp[,1]*sig_ij[,2]+mu_exp[,2]*sig_ij[,1]
+
+  # get estimator beta
+  Beta_0<-solve(t(M_i)%*% M_i)%*%t(M_i)%*%y_i
+
+  # prepare the variance estimates for 2 genes
+  var1<-seq_2*sig_ij[,1]+seq_depth*mu_exp[,1]
+  var2<-seq_2*sig_ij[,2]+seq_depth*mu_exp[,2]
+
+  if (all(is.na(var1)) && all(is.na(var2))) {
+    var1 <- var2 <- rep(1, length(seq_depth))
+  }
+  varx_d <-var1^2*var2^2 # WLS weight for tau and omega (diagnal-only)
+  if (quantile_adj){
+    quants<-compute_quantile_cpp(ind_cell, var1, var2)
+    q1 <-quants$q1
+    q3 <-quants$q3
+    varx_d<-pmax(pmin(varx_d, q3), q1) # adjusting for quantiles of weights (tau_omega_wls)
+  }
+
+  wseq_8 <- sum(seq_depth^8 / varx_d)
+
+  Beta <- Beta_0
+  delta <- Inf
+  j <- 0
+  # IRLS to get the GEE estimate of Beta
+  while (delta > converge_crt && j <= max_iter) {
+    sigma <- m_i %*% Beta
+    e_i <- y_i - M_i %*% Beta
+    if(quantile_adj){
+      eta <- eta_sq_wls_cpp(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj, q1, q3)
+    } else{
+      eta <- eta_sq_wls_cpp(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj)
+    }
+    tau<-tau_sq_wls_cpp(e_i, seq_2, seq_3, seq_4, wseq_8, varx_d, sigma, mu2, mu_sigma) -eta
+
+    if(!is.null(Cell_covar)){
+      beta_out <- Beta_update_cell_covar_cpp(y_i, M_i, ind_cell, seq_2,seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau)
+    }else{
+      beta_out <- Beta_update_cpp(y_i, m_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau)
+    }
+    Beta_new <- beta_out$Beta
+
+    delta <- sqrt(sum((Beta_new - Beta)^2) / sum(Beta^2))
+    if (is.na(delta)) {
+      print(eta); print(tau); print(Beta_new)
+      break
+    }
+
+    Beta <- Beta_new
+    j <- j + 1
+  }
+
+  if (j == max_iter+1) {
+    print(paste("Failed to converge for",colnames(X)[1], "and", colnames(X)[2], "after", max_iter, "iterations."))
+  }
+
+  sigma <- m_i %*% Beta
+  e_i <- y_i - M_i %*% Beta
+  V_beta <- compute_V_beta_cpp(e_i, M_i,ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau,  beta_out$MVM)
+
+  if(!is.null(Geno)){
+    res<-data.frame(
+      Beta0 = Beta[1],
+      Beta1 = Beta[2],
+      Var0 = V_beta[1, 1],
+      Var1 = V_beta[2, 2],
+      Cov = V_beta[1, 2],
+      z_stat = Beta[2] / sqrt(V_beta[2, 2]),
+      conv = j <= max_iter
+    )
+  }else{
+    res<-data.frame(
+      Beta0 = Beta[1],
+      Var0 = V_beta[1, 1],
+      z_stat = Beta[1] / sqrt(V_beta[1, 1]),
+      conv = j <= max_iter
+    )
+  }
+   return(res)
+}
+
+#' Co-expression testing
+#'
+#' Tests whether the co-expression level between two genes is significant using
+#'single-cell RNA sequencing data. Estimation is based on a
+#' Generalized Estimating Equations (GEE) framework with Iteratively Reweighted
+#' Least Squares (IRLS). This is the pure R implementation; see
+#'
+#'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
+#'  Row names must be cell IDs matching `Bar$cell_ID`.
+#'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
+#'  Must have columns `ind_ID` and `cell_ID`.
+#'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
+#'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
+#'  sex, ancestry PCs (n_ind x n_covariates). Optional.
+#'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
+#'  or quality metrics (n_cell x n_covariates). Optional. Slower than `Covar` as it
+#'  requires constructing the full per-individual covariance matrix.
+#'@param quantile_adj Logical: whether to clip extreme working-covariance weights to
+#'  the 25th–75th percentile range. Useful when variance weights are highly skewed
+#'  (e.g., heterogeneous cell populations). Default `FALSE`.
+#'@param converge_crt Numeric: convergence threshold on the relative change in Beta
+#'  between iterations. Default `1e-5`.
+#'@param max_iter Integer: maximum number of IRLS iterations before stopping. Default `15`.
+#'@param scale Logical: whether to standardize the genotype and covariate columns of
+#'  the design matrix. Default `TRUE`.
+#'@returns A one-row data frame with the following columns:
+#'\describe{
+#'   \item{Beta0}{Baseline co-expression estimate (intercept)}
+#'   \item{Var0}{Sandwich variance estimate for Beta0}
+#'   \item{z_stat}{Test statistic for Beta0 = 0; convert to p-value with
+#'     `2 * pnorm(-abs(z_stat))`}
+#'   \item{conv}{Logical; `TRUE` if IRLS converged within `max_iter` iterations}
+#' }
+#'@details
+#' Mean and variance estimates for each gene are obtained from [CSCORE::CSCORE_IRLS_cpp()].
+#' The GEE working covariance accounts for both within-cell variance (via `tau`) and
+#' between-cell correlation within an individual (via `eta`). Both parameters are
+#' estimated by weighted least squares at each iteration.
+#'
+#' Use `quantile_adj = TRUE` if you observe unstable convergence or extreme
+#' variance weight values, which can occur with very heterogeneous cell populations.
+#'@examples
+#' \dontrun{
+#' set.seed(42)
+#' n_ind <- 30; n_cell_per_ind <- 50; n_cell <- n_ind * n_cell_per_ind
+#'
+#' Bar <- data.frame(
+#'   ind_ID  = rep(paste0("ind", 1:n_ind), each = n_cell_per_ind),
+#'   cell_ID = paste0("cell", 1:n_cell)
+#' )
+#' seq_depth <- matrix(rpois(n_cell, lambda = 2000), ncol = 1,
+#'                     dimnames = list(Bar$cell_ID, "depth"))
+#' X <- matrix(rpois(n_cell * 2, lambda = 3), nrow = n_cell, ncol = 2,
+#'             dimnames = list(Bar$cell_ID, c("GeneA", "GeneB")))
+#'
+#' result <- CORE_QTL_wls_R(X,  Bar, seq_depth)
+#' # Convert z_stat to two-sided p-value
+#' result$pval <- 2 * pnorm(-abs(result$z_stat))
+#' print(result)
+#' }
+#'@export
+CORE_QTL_int_R <- function(X, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
+
+  n_cell = nrow(Bar) # total number of cells
+  n_gene = ncol(X)
+  n_ind = length(unique(Bar[,1]))
+  # match Covar with Bar$ind_ID if there is
+  if (!is.null(Covar)){
+    ind_match <- match(unique(Bar$ind_ID), rownames(Covar))
+    Covar<-as.data.frame(Covar[ind_match, ])}
+  # group X from the same individual together and reorder seq_depth
+  cell_match <- match(Bar$cell_ID, rownames(X))
+  X <- X[cell_match, ]
+  if (!is.null(Cell_covar)){Cell_covar<-as.data.frame(Cell_covar[cell_match, ])}
+  seq_depth<-as.vector(seq_depth[,1])
+  seq_depth <- seq_depth[cell_match]
+
+  # get a matching list of indexes and order it by indexes
+  ind_cell<- split(seq_along(cell_match), Bar$ind_ID)
+  ind_cell <- ind_cell[order(sapply(ind_cell, min))]
+  # match genotypes
+  seq_2<-seq_depth^2
+  seq_3<-seq_depth^3
+  seq_4<-seq_depth^4
+
+  # dimension check
+  if(nrow(X) != length(seq_depth)){
+    stop('The length of the sequencing depth must match the number of cells.')
+  }
+  if(!identical(rownames(X), Bar$cell_ID)){
+    X <- X[rownames(X) %in% Bar$cell_ID, , drop = FALSE]
+    Bar <- Bar[Bar$cell_ID %in% rownames(X), , drop = FALSE]
+  } # match the cells in barcode and X if they are not matched
+
+  #total cov estimator
+  n_ind_cell <- sapply(ind_cell, length)
+
+  # prepare M_i/m_i
+  m_i <- as.matrix(rep(1, n_cell))
+  if (!is.null(Covar)) {
+    m_i <- as.matrix(cbind(m_i, Covar[rep(1:nrow(Covar), times = n_ind_cell), ]))
+  }
+  if (!is.null(Cell_covar)) {
+    m_i <- as.matrix(cbind(m_i, Cell_covar))
+  }
+  if(scale== TRUE && ncol(m_i) > 1){
+    m_i[,-1]<-scale(m_i[, -1], center = TRUE, scale = TRUE)
+  }
+  M_i <- as.matrix(seq_2*m_i)
+
+  mu_sig<-CSCORE::CSCORE_IRLS_cpp(X, seq_depth, m_i[,-1], return_all = TRUE)
+  mu_exp<-m_i%*%mu_sig$mu_beta
+  sig_ij<-m_i%*%mu_sig$sigma2_beta
+
+  # prepare other parameters
+  X_centered<-X-mu_exp*seq_depth
+  y_i<-X_centered[,1]*X_centered[,2]
+  mu2<-mu_exp[,1]*mu_exp[,2]
+  mu_sigma<-mu_exp[,1]*sig_ij[,2]+mu_exp[,2]*sig_ij[,1]
+
+  # get estimator beta
+  Beta_0<-solve(t(M_i)%*% M_i)%*%t(M_i)%*%y_i
+
+  # prepare the variance estimates for 2 genes
+  var1<-seq_2*sig_ij[,1]+seq_depth*mu_exp[,1]
+  var2<-seq_2*sig_ij[,2]+seq_depth*mu_exp[,2]
+
+  if (all(is.na(var1)) && all(is.na(var2))) {
+    var1 <- var2 <- rep(1, length(seq_depth))
+  }
+  varx_d <-var1^2*var2^2 # WLS weight for tau and (diagnal-only)
+  if (quantile_adj){
+    quants<-compute_quantile(ind_cell, var1, var2)
+    q1 <-quants$q1
+    q3 <-quants$q3
+    varx_d<-pmax(pmin(varx_d, q3), q1) # adjusting for quantiles of weights (tau_sq_wls)
+  }
+
+  wseq_8 <- sum(seq_depth^8 / varx_d)
+
+  Beta <- Beta_0
+  delta <- Inf
+  j <- 0
+  # IRLS to get the GEE estimate of Beta
+  while (delta > converge_crt && j <= max_iter) {
+    sigma <- m_i %*% Beta
+    e_i <- y_i - M_i %*% Beta
+
+    eta <- eta_sq_wls(e_i, ind_cell, seq_2, seq_4, var1 ,var2, quantile_adj, q1, q3)
+    tau<-tau_sq_wls(e_i, seq_2, seq_3, seq_4, wseq_8, varx_d, sigma, mu2, mu_sigma) - eta
+
+    if(!is.null(Cell_covar)){
+      beta_out <- Beta_update_cell_covar(y_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau)
+    }else{
+      beta_out <- Beta_update(y_i, m_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau)
+    }
+    Beta_new <- beta_out$Beta
+
+    delta <- sqrt(sum((Beta_new - Beta)^2) / sum(Beta^2))
+    if (is.na(delta)) {
+      print(eta); print(tau); print(Beta_new)
+      break
+    }
+
+    Beta <- Beta_new
+    j <- j + 1
+
+  }
+
+  if (j == max_iter+1) {
+    print(paste("Failed to converge for",colnames(X)[1], "and", colnames(X)[2], "after", max_iter, "iterations."))
+  }
+
+  sigma <- m_i %*% Beta
+  e_i <- y_i - M_i %*% Beta
+  V_beta <- compute_V_beta(e_i, M_i, ind_cell, seq_2, seq_3, seq_4, sigma, mu2, mu_sigma, eta, tau, beta_out$MVM)
+
+  data.frame(
+    Beta0 = Beta[1],
+    Var0 = V_beta[1, 1],
+    z_stat = Beta[1] / sqrt(V_beta[1, 1]),
+    conv = j <= max_iter
+  )
+}
+
+#' Co-expression testing Using Rcpp (Recommended)
+#'
+#' Tests whether the co-expression level between two genes is significant
+#' using single-cell RNA sequencing data. Estimation is based on a
+#' Generalized Estimating Equations (GEE) framework with Iteratively Reweighted
+#' Least Squares (IRLS). The inner IRLS loop is implemented in C++
+#' (RcppArmadillo) for substantially faster runtimes than [CORE_QTL_wls_R()].
+#'
+#'@param X Numeric matrix: scRNA-seq raw counts for the tested gene pair (n_cell x 2).
+#'  Row names must be cell IDs matching `Bar$cell_ID`.
+#'@param Bar Data frame: barcode table linking cells to individuals (n_cell x 2).
+#'  Must have columns `ind_ID` and `cell_ID`.
+#'@param seq_depth Numeric matrix: total sequencing depth (library size) per cell (n_cell x 1).
+#'  Should reflect the full transcriptome depth, not just the counts in `X`.
+#'@param Covar Numeric data frame: individual-level covariates to adjust for, e.g. age,
+#'  sex, ancestry PCs (n_ind x n_covariates). Optional.
+#'@param Cell_covar Numeric data frame: cell-level covariates to adjust for, e.g. batch
+#'  or quality metrics (n_cell x n_covariates). Optional. Slower than `Covar` as it
+#'  requires constructing the full per-individual covariance matrix.
+#'@param quantile_adj Logical: whether to clip extreme working-covariance weights to
+#'  the 25th–75th percentile range. Useful when variance weights are highly skewed
+#'  (e.g., heterogeneous cell populations). Default `FALSE`.
+#'@param converge_crt Numeric: convergence threshold on the relative change in Beta
+#'  between iterations. Default `1e-5`.
+#'@param max_iter Integer: maximum number of IRLS iterations before stopping. Default `15`.
+#'@param scale Logical: whether to standardize the genotype and covariate columns of
+#'  the design matrix. Default `TRUE`.
+#'@returns A one-row data frame with the following columns:
+#'\describe{
+#'   \item{Beta0}{Baseline co-expression estimate (intercept)}
+#'   \item{Var0}{Sandwich variance estimate for Beta0}
+#'   \item{z_stat}{Test statistic for Beta1 = 0; convert to p-value with
+#'     `2 * pnorm(-abs(z_stat))`}
+#'   \item{conv}{Logical; `TRUE` if IRLS converged within `max_iter` iterations}
+#' }
+#'@details
+#' Mean and variance estimates for each gene are obtained from [CSCORE::CSCORE_IRLS_cpp()].
+#' The GEE working covariance accounts for both within-cell variance (via `tau`) and
+#' between-cell correlation within an individual (via `eta`). Both parameters are
+#' estimated by weighted least squares at each iteration.
+#'
+#' Use `quantile_adj = TRUE` if you observe unstable convergence or extreme
+#' variance weight values, which can occur with very heterogeneous cell populations.
+#'
+#' For debugging or environments where Rcpp compilation is unavailable, use
+#' [CORE_QTL_wls_R()] instead. Both functions accept identical arguments and
+#' return identical output.
+#'@examples
+#' \dontrun{
+#' set.seed(42)
+#' n_ind <- 30; n_cell_per_ind <- 50; n_cell <- n_ind * n_cell_per_ind
+#'
+#' Bar <- data.frame(
+#'   ind_ID  = rep(paste0("ind", 1:n_ind), each = n_cell_per_ind),
+#'   cell_ID = paste0("cell", 1:n_cell)
+#' )
+#' seq_depth <- matrix(rpois(n_cell, lambda = 2000), ncol = 1,
+#'                     dimnames = list(Bar$cell_ID, "depth"))
+#' X <- matrix(rpois(n_cell * 2, lambda = 3), nrow = n_cell, ncol = 2,
+#'             dimnames = list(Bar$cell_ID, c("GeneA", "GeneB")))
+#'
+#' result <- CORE_QTL_wls_cpp(X, Bar, seq_depth)
+#' # Convert z_stat to two-sided p-value
+#' result$pval <- 2 * pnorm(-abs(result$z_stat))
+#' print(result)
+#' }
+#'@export
+CORE_QTL_int_cpp <- function(X, Bar, seq_depth, Covar = NULL, Cell_covar = NULL, quantile_adj = FALSE, converge_crt = 1e-5, max_iter = 15, scale = TRUE) {
 
   n_cell = nrow(Bar) # total number of cells
   n_gene = ncol(X)
